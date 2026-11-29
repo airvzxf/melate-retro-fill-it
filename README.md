@@ -26,18 +26,25 @@ Automate number selection and series submission on the [Melate Retro](https://mi
 ## Installation
 
 1. Install the **Tampermonkey** extension in your browser.
-2. Click the Tampermonkey icon in your toolbar → **Create a new script**.
-3. Delete the default template content.
-4. Copy the entire contents of [`melate-retro-fill.user.js`](melate-retro-fill.user.js) and paste them.
-5. Press `Ctrl+S` to save the script.
-6. The script is now active and will trigger automatically when you visit the Melate Retro page.
+2. Open the [latest release script](https://github.com/airvzxf/melate-retro-fill-it/releases/latest/download/melate-retro-fill.user.js)
+   and click **Install** in the Tampermonkey page. Tampermonkey then checks this URL and
+   updates the script on its own when a new release is published.
+
+To install it by hand instead (no automatic updates):
+
+1. Click the Tampermonkey icon in your toolbar → **Create a new script**.
+2. Delete the default template content.
+3. Copy the entire contents of [`melate-retro-fill.user.js`](melate-retro-fill.user.js) and paste them.
+4. Press `Ctrl+S` to save the script.
+
+The script is now active and will trigger automatically when you visit the Melate Retro page.
 
 ## Usage
 
 1. **Log in** to your [MiLoteria](https://miloteria.mx/) account manually.
 2. Navigate to the **Melate Retro** page: [https://miloteria.mx/melate-retro](https://miloteria.mx/melate-retro).
 3. A **modal dialog with a textarea** will appear automatically after the page loads (~1.5 seconds).
-4. **Paste your series** into the prompt. You can mix formats, one series per line:
+4. **Paste your series** into the modal. You can mix formats, one series per line:
 
    ```text
    30,1621,3,15,23,24,28,32
