@@ -5,10 +5,11 @@ Automate number selection and series submission on the [Melate Retro](https://mi
 ## Features
 
 - **Auto-injects** when visiting the Melate Retro page — no need to open the developer console.
-- **Three input formats** supported:
+- **Four input formats** supported:
   - CSV with game/contest prefix: `30,1621,3,15,23,24,28,32`
   - Arrow format: `>>  3  -  15  -  23  -  24  -  28  -  32  <<`
   - Plain comma-separated (flexible whitespace): `3, 15,  23, 24, 28, 32`
+  - Space-separated (any spaces/tabs, leading zeros, misaligned): `  03  15  23  24  28  32`
 - **1–6 series** per execution (flexible, not fixed at 6).
 - **Automatic validation** — verifies the added series match the input before proceeding.
 - **Auto-clicks "Comprar"** after adding and validating all series.
@@ -58,6 +59,13 @@ Automate number selection and series submission on the [Melate Retro](https://mi
    3,15,23,24,28,32
    3,15,18,23,28,37
    2,13,15,23,28,37
+   ```
+
+   Or space-separated (e.g. from an e-mail; extra spaces, tabs or misaligned lines are fine):
+
+   ```text
+     13  15  16  24  32  33
+   03  14  18  19  34  35
    ```
 
 5. Click **Fill Series** (or press `Ctrl+Enter`). The script will:
