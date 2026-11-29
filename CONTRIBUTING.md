@@ -61,9 +61,9 @@ Shows added series with columns: Boleta (A–F), Combinación, Costo, Juego.
 ### Script Flow
 
 ```
-Page Load → Wait 1.5s → Show prompt()
+Page Load → Wait 1.5s → Show input modal
                            ↓
-                 Parse input (3 formats)
+                 Parse input (4 formats)
                            ↓
               For each series (1–6):
                  ├─ Click "Limpiar" (clear grid)
@@ -79,7 +79,7 @@ Page Load → Wait 1.5s → Show prompt()
 
 ### Input Parsing
 
-Three formats supported:
+Four formats supported:
 
 1. **CSV with prefix** (8 values): First 2 values (game number, contest) are stripped.
    ```
@@ -93,6 +93,11 @@ Three formats supported:
    ```
    3, 15,  23, 24, 28, 32
    ```
+4. **Space-separated** (6 values): Split on any run of spaces or tabs. Leading zeros
+   and misaligned indentation are accepted.
+   ```
+     03  14  18  19  34  35
+   ```
 
 ## Development
 
@@ -101,7 +106,7 @@ Three formats supported:
 1. Install Tampermonkey in Firefox.
 2. Create a new script and paste the contents of `melate-retro-fill.user.js`.
 3. Navigate to `https://miloteria.mx/melate-retro` (logged in).
-4. The prompt appears automatically.
+4. The input modal appears automatically.
 
 ### Console Debugging
 
