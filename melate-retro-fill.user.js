@@ -1,13 +1,15 @@
 // ==UserScript==
 // @name         Melate Retro Fill-It
 // @namespace    https://github.com/airvzxf/melate-retro-fill-it
-// @version      1.2.0
+// @version      1.2.1
 // @description  Automate number selection and series submission on Melate Retro lottery page.
 // @author       airvzxf
 // @match        https://miloteria.mx/melate-retro*
 // @match        https://miloteria.mx/buy*
 // @icon         https://miloteria.mx/favicon.ico
 // @license      AGPL-3.0-or-later
+// @downloadURL  https://github.com/airvzxf/melate-retro-fill-it/releases/latest/download/melate-retro-fill.user.js
+// @updateURL    https://github.com/airvzxf/melate-retro-fill-it/releases/latest/download/melate-retro-fill.user.js
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
