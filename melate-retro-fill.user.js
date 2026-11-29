@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Melate Retro Fill-It
 // @namespace    https://github.com/airvzxf/melate-retro-fill-it
-// @version      1.1.1
+// @version      1.2.0
 // @description  Automate number selection and series submission on Melate Retro lottery page.
 // @author       airvzxf
 // @match        https://miloteria.mx/melate-retro*
@@ -51,10 +51,11 @@
 
     /**
      * Parse input text into an array of number arrays (series).
-     * Supports three formats:
+     * Supports four formats:
      *   1. CSV with game/contest prefix: "30,1621,3,15,23,24,28,32"
      *   2. Arrow format:                 ">>  3  -  15  -  23  -  24  -  28  -  32  <<"
      *   3. Plain comma-separated:        "3,15,23,24,28,32" or "3, 15,   23,24, 28,32"
+     *   4. Whitespace-separated:         "  03  14  18  19  34  35" (any spaces/tabs, leading zeros)
      *
      * @param {string} rawInput - The raw text input from the user.
      * @returns {number[][]} An array of series, each containing 6 numbers.
@@ -108,6 +109,9 @@
                         `Line ${i + 1}: Expected ${NUMBERS_PER_SERIES} or 8 comma-separated values, got ${parts.length}. Line: "${line}"`
                     );
                 }
+            } else if (/^\d+(\s+\d+)*$/.test(line)) {
+                // Whitespace-separated: "  03  14  18  19  34  35" (spaces or tabs, any amount)
+                numbers = line.split(/\s+/).map(Number);
             } else {
                 throw new Error(
                     `Line ${i + 1}: Unrecognized format. Line: "${line}"`
@@ -380,6 +384,7 @@
                     <li><code>30,1621,3,15,23,24,28,32</code> — CSV with prefix</li>
                     <li><code>&gt;&gt; 3 - 15 - 23 - 24 - 28 - 32 &lt;&lt;</code> — Arrow format</li>
                     <li><code>3,15,23,24,28,32</code> — Plain CSV</li>
+                    <li><code>03  15  23  24  28  32</code> — Space-separated</li>
                 </ul>
             `;
 
