@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Melate Retro Fill-It
 // @namespace    https://github.com/airvzxf/melate-retro-fill-it
-// @version      1.2.2
+// @version      1.3.0
 // @description  Automate number selection and series submission on Melate Retro lottery page.
 // @author       airvzxf
 // @match        https://miloteria.mx/melate-retro*
@@ -24,6 +24,8 @@
     const MAX_NUMBER = 39;
     const DELAY_BETWEEN_ACTIONS_MS = 400;
     const DELAY_BETWEEN_SERIES_MS = 800;
+    // Class the page puts on the selected row of "Mis combinaciones"
+    const SELECTED_ROW_CLASS = "melate-color";
 
     /**
      * Log a message to the console with the script prefix.
@@ -271,21 +273,74 @@
      * @returns {string[]} Array of combination strings (e.g., ["3-15-23-24-28-32"]).
      */
     function readCombinationsTable() {
-        const rows = document.querySelectorAll(
-            ".table-container table tr"
+        return getCombinationRows().map((row) =>
+            row.querySelectorAll("td")[1].textContent.trim()
         );
-        const combinations = [];
-        for (const row of rows) {
+    }
+
+    /**
+     * Get the rows of the "Mis combinaciones" table that hold a series.
+     * @returns {HTMLTableRowElement[]} The rows, in table order.
+     */
+    function getCombinationRows() {
+        const rows = document.querySelectorAll(".table-container table tr");
+        return [...rows].filter((row) => {
             const cells = row.querySelectorAll("td");
-            // The combination is typically in the second cell
-            if (cells.length >= 3) {
-                const combinationText = cells[1]?.textContent?.trim();
-                if (combinationText && /^\d/.test(combinationText)) {
-                    combinations.push(combinationText);
-                }
+            // The combination is in the second cell
+            const combinationText = cells[1]?.textContent?.trim();
+            return cells.length >= 3 && /^\d/.test(combinationText || "");
+        });
+    }
+
+    /**
+     * Delete every series from "Mis combinaciones": select the first row
+     * (the page marks it with SELECTED_ROW_CLASS) and click "Eliminar",
+     * until the table is empty. Stops if a row cannot be selected or
+     * "Eliminar" does not remove it.
+     * @returns {Promise<boolean>} True if the table ended up empty.
+     */
+    async function deleteAllCombinations() {
+        const initialCount = getCombinationRows().length;
+
+        for (let attempt = 0; attempt <= initialCount; attempt++) {
+            const rows = getCombinationRows();
+            if (rows.length === 0) {
+                log(`Deleted ${initialCount} series from the table.`);
+                return true;
             }
+
+            const row = rows[0];
+            const combination = row.querySelectorAll("td")[1].textContent.trim();
+            if (!row.classList.contains(SELECTED_ROW_CLASS)) {
+                row.click();
+                await sleep(DELAY_BETWEEN_ACTIONS_MS);
+            }
+            if (!row.classList.contains(SELECTED_ROW_CLASS)) {
+                error(`Could not select series ${combination} in the table. Delete the series by hand.`);
+                return false;
+            }
+
+            const eliminarBtn = findButtonByText("Eliminar");
+            if (!eliminarBtn) {
+                error('"Eliminar" button not found. Delete the series by hand.');
+                return false;
+            }
+            eliminarBtn.click();
+            await sleep(DELAY_BETWEEN_SERIES_MS);
+
+            if (getCombinationRows().length >= rows.length) {
+                error(`"Eliminar" did not remove series ${combination}. Delete the series by hand.`);
+                return false;
+            }
+            log(`Deleted series ${combination}.`);
         }
-        return combinations;
+
+        const left = getCombinationRows().length;
+        if (left > 0) {
+            error(`${left} series are still in the table. Delete them by hand.`);
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -391,8 +446,9 @@
 
     /**
      * Create and display a custom modal dialog with a textarea for multi-line input.
-     * Returns a Promise that resolves with the textarea content or null if cancelled.
-     * @returns {Promise<string|null>}
+     * Returns a Promise that resolves with the textarea content and whether
+     * to replace the series already in the table, or null if cancelled.
+     * @returns {Promise<{value: string, replace: boolean}|null>}
      */
     function showInputModal() {
         return new Promise((resolve) => {
@@ -478,12 +534,70 @@
                 textarea.style.borderColor = "#ddd";
             });
 
+            // Notice shown when "Mis combinaciones" already has series
+            const notice = document.createElement("div");
+            notice.id = "melate-fill-existing";
+            notice.style.cssText = `
+                display: none;
+                background: #fff8e6;
+                border: 1px solid #e6c36a;
+                border-radius: 8px;
+                padding: 10px 14px;
+                color: #6b4e00;
+                font-size: 13px;
+                line-height: 1.4;
+            `;
+            const noticeText = document.createElement("div");
+            const replaceLabel = document.createElement("label");
+            replaceLabel.style.cssText = "display: flex; gap: 6px; align-items: center; margin-top: 6px; cursor: pointer;";
+            const replaceCheckbox = document.createElement("input");
+            replaceCheckbox.type = "checkbox";
+            replaceCheckbox.checked = true;
+            replaceLabel.append(
+                replaceCheckbox,
+                "Replace them with the pasted series (they are deleted when you click \"Fill Series\")"
+            );
+            notice.append(noticeText, replaceLabel);
+
+            // Series count the notice shows (0 while it is hidden)
+            let noticeCount = 0;
+
+            function updateNotice() {
+                const count = readCombinationsTable().length;
+                if (count === noticeCount) {
+                    return;
+                }
+                noticeCount = count;
+                notice.style.display = count > 0 ? "block" : "none";
+                noticeText.textContent = `"Mis combinaciones" already has ${count} series.`;
+            }
+
+            // The page may render the table after the modal opens, and the
+            // table changes when series are deleted: keep the notice current
+            const tableObserver = new MutationObserver(updateNotice);
+
             // Button container
             const btnContainer = document.createElement("div");
             btnContainer.style.cssText = `
                 display: flex;
                 gap: 12px;
                 justify-content: flex-end;
+            `;
+
+            // Clear & Delete button: empties the textarea and deletes the
+            // series of "Mis combinaciones" (asks for a second click first)
+            const clearBtn = document.createElement("button");
+            clearBtn.textContent = "Clear & Delete";
+            clearBtn.style.cssText = `
+                padding: 10px 16px;
+                margin-right: auto;
+                border: 2px solid #e88;
+                border-radius: 8px;
+                background: #fff;
+                color: #c00;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
             `;
 
             // Cancel button
@@ -530,22 +644,20 @@
                 submitBtn.style.background = "#c41e3a";
             });
 
-            // Error display area
+            // Message area (errors and status)
             const errorDiv = document.createElement("div");
             errorDiv.id = "melate-fill-error";
             errorDiv.style.cssText = `
                 display: none;
-                background: #fff3f3;
-                border: 1px solid #e88;
                 border-radius: 8px;
                 padding: 10px 14px;
-                color: #c00;
                 font-size: 13px;
                 line-height: 1.4;
             `;
 
             // Cleanup helper
             function cleanup() {
+                tableObserver.disconnect();
                 overlay.remove();
             }
 
@@ -558,10 +670,61 @@
             // Text whose repeated series the user already confirmed
             let confirmedDuplicatesFor = null;
 
-            function showError(message) {
+            function showMessage(message, isError) {
                 errorDiv.textContent = message;
+                errorDiv.style.background = isError ? "#fff3f3" : "#f0f9f0";
+                errorDiv.style.border = isError ? "1px solid #e88" : "1px solid #8c8";
+                errorDiv.style.color = isError ? "#c00" : "#262";
                 errorDiv.style.display = "block";
             }
+
+            function showError(message) {
+                showMessage(message, true);
+            }
+
+            function showWarning(message) {
+                errorDiv.textContent = message;
+                errorDiv.style.background = "#fff8e6";
+                errorDiv.style.border = "1px solid #e6c36a";
+                errorDiv.style.color = "#6b4e00";
+                errorDiv.style.display = "block";
+            }
+
+            // Clear & Delete action
+            let confirmDeleteCount = null;
+            clearBtn.addEventListener("click", async () => {
+                const count = readCombinationsTable().length;
+                if (count === 0) {
+                    textarea.value = "";
+                    confirmDeleteCount = null;
+                    showMessage("Text cleared. \"Mis combinaciones\" is already empty.", false);
+                    textarea.focus();
+                    return;
+                }
+                if (confirmDeleteCount !== count) {
+                    confirmDeleteCount = count;
+                    showWarning(
+                        `Confirm: click "Clear & Delete" again to clear the text and delete the ${count} series of "Mis combinaciones".`
+                    );
+                    return;
+                }
+
+                confirmDeleteCount = null;
+                const buttons = [clearBtn, cancelBtn, submitBtn];
+                buttons.forEach((btn) => (btn.disabled = true));
+                showMessage(`Deleting ${count} series...`, false);
+                const deleted = await deleteAllCombinations();
+                buttons.forEach((btn) => (btn.disabled = false));
+                updateNotice();
+
+                if (deleted) {
+                    textarea.value = "";
+                    showMessage(`Text cleared and ${count} series deleted.`, false);
+                } else {
+                    showError("Some series could not be deleted. Check \"Mis combinaciones\" and delete them by hand.");
+                }
+                textarea.focus();
+            });
 
             // Submit action
             submitBtn.addEventListener("click", () => {
@@ -574,7 +737,18 @@
                 // Validate before closing the modal
                 try {
                     const seriesList = parseInput(value);
-                    const existing = readCombinationsTable();
+                    const tableSeries = readCombinationsTable();
+                    // Never replace or add to series the user has not seen
+                    // in the notice: show them and wait for another click
+                    if (tableSeries.length !== noticeCount) {
+                        updateNotice();
+                        showWarning(
+                            `"Mis combinaciones" has ${tableSeries.length} series. Check the option above and click "Fill Series" again.`
+                        );
+                        return;
+                    }
+                    const replace = tableSeries.length > 0 && replaceCheckbox.checked;
+                    const existing = replace ? [] : tableSeries;
                     checkCapacity(seriesList.length, existing.length);
 
                     const duplicates = findDuplicateSeries(seriesList, existing);
@@ -587,7 +761,7 @@
                     }
 
                     cleanup();
-                    resolve(value);
+                    resolve({ value, replace });
                 } catch (err) {
                     showError(err.message);
                 }
@@ -609,8 +783,11 @@
             });
 
             // Assemble the modal
-            btnContainer.append(cancelBtn, submitBtn);
-            modal.append(title, instructions, textarea, errorDiv, btnContainer);
+            btnContainer.append(clearBtn, cancelBtn, submitBtn);
+            modal.append(title, instructions, notice, textarea, errorDiv, btnContainer);
+            updateNotice();
+            // Watch the whole body: the table container may not exist yet
+            tableObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
             overlay.append(modal);
             document.body.append(overlay);
 
@@ -634,15 +811,21 @@
         // Wait a moment for the page to fully render
         await sleep(1500);
 
-        const rawInput = await showInputModal();
+        const input = await showInputModal();
 
-        if (!rawInput) {
+        if (!input) {
             log("No input provided. Script cancelled.");
             return;
         }
 
         try {
-            const seriesList = parseInput(rawInput);
+            const seriesList = parseInput(input.value);
+            if (input.replace) {
+                log("Replacing the series already in the table...");
+                if (!(await deleteAllCombinations())) {
+                    return;
+                }
+            }
             const existingCount = readCombinationsTable().length;
             checkCapacity(seriesList.length, existingCount);
             log(`Parsed ${seriesList.length} series successfully.`);
@@ -662,6 +845,8 @@
             seriesKey,
             checkCapacity,
             findDuplicateSeries,
+            readCombinationsTable,
+            deleteAllCombinations,
             MAX_SERIES,
         };
     } else {
