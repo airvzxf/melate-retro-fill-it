@@ -53,12 +53,12 @@ const check = (ok, what) => { console.log(ok ? 'PASS' : 'FAIL', what); if (!ok) 
   const fill = async (text, { replace }) => {
     await page.fill('#melate-fill-error ~ * textarea, textarea', text);
     await page.evaluate((r) => { const c = document.querySelector('#melate-fill-existing input[type=checkbox]'); if (c) c.checked = r; }, replace);
-    await clickModal('Fill Series');
+    await clickModal('Llenar series');
   };
 
   // 1. Empty table: the modal opens once the page is ready, without notice
   await open();
-  check(logs.some((l) => l.includes('Page ready.')), 'logs "Page ready." before opening the modal');
+  check(logs.some((l) => l.includes('Página lista.')), 'logs "Página lista." before opening the modal');
   check((await table()).length === 0, 'table starts empty');
   check((await notice()) === null, 'no notice with an empty table');
   await shot('01-empty');
@@ -69,20 +69,20 @@ const check = (ok, what) => { console.log(ok ? 'PASS' : 'FAIL', what); if (!ok) 
   await addByHand([[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12], [13, 14, 15, 16, 17, 18]]);
   check((await table()).length === 3, 'three series added by hand');
 
-  // 3. Reload: the notice shows the 3 series with "Replace" checked
+  // 3. Reload: the notice shows the 3 series with "Reemplazarlas" checked
   await open();
-  check(/already has 3 series/.test((await notice()) || ''), 'notice shows 3 series');
+  check(/ya tiene 3 series/.test((await notice()) || ''), 'notice shows 3 series');
   check(await page.evaluate(() => document.querySelector('#melate-fill-existing input[type=checkbox]').checked), 'replace checked by default');
   await shot('02-notice');
 
-  // 4. Clear & Delete: first click asks, second deletes, even with text
+  // 4. Borrar todo: first click asks, second deletes, even with text
   await page.fill('textarea', '1 2 3 4 5 6');
-  await clickModal('Clear & Delete');
-  check(/^Confirm:/.test((await message()) || ''), 'first click asks to confirm');
+  await clickModal('Borrar todo');
+  check(/^Confirma:/.test((await message()) || ''), 'first click asks to confirm');
   check((await table()).length === 3, 'nothing deleted after the first click');
   await shot('03-confirm');
-  await clickModal('Clear & Delete');
-  await page.waitForFunction(() => /deleted|could not/.test(document.getElementById('melate-fill-error').innerText), null, { timeout: 30000 });
+  await clickModal('Borrar todo');
+  await page.waitForFunction(() => /eliminadas?|No se pudieron/.test(document.getElementById('melate-fill-error').innerText), null, { timeout: 30000 });
   check((await table()).length === 0, 'second click deletes every series');
   check((await page.inputValue('textarea')) === '', 'second click clears the text');
   check((await notice()) === null, 'notice hidden after deleting');
@@ -96,29 +96,29 @@ const check = (ok, what) => { console.log(ok ? 'PASS' : 'FAIL', what); if (!ok) 
   await page.waitForURL(/\/(buy|login)/, { timeout: 30000 }).catch(() => {});
   check(/\/(buy|login)/.test(page.url()), `append: "Comprar" leaves the page (${page.url()})`);
   await shot('05-buy-after-append');
-  check(logs.some((l) => l.includes('All series validated successfully.')), 'append: 5 series validated');
+  check(logs.some((l) => l.includes('Todas las series se validaron correctamente.')), 'append: 5 series validated');
 
   // 6. Replace (checked): back to the selection page, 5 series -> 2
   await open();
-  check(/already has 5 series/.test((await notice()) || ''), 'notice shows 5 series');
+  check(/ya tiene 5 series/.test((await notice()) || ''), 'notice shows 5 series');
   await fill('20 21 22 23 24 25\n26 27 28 29 30 31', { replace: true });
   await page.waitForURL(/\/(buy|login)/, { timeout: 60000 }).catch(() => {});
   check(/\/(buy|login)/.test(page.url()), `replace: "Comprar" leaves the page (${page.url()})`);
-  check(logs.some((l) => l.includes('Deleted 5 series from the table.')), 'replace: the 5 series were deleted');
+  check(logs.some((l) => l.includes('Se eliminaron de la tabla: 5 series.')), 'replace: the 5 series were deleted');
   await shot('06-buy-after-replace');
   await page.goto(URL);
   await page.waitForSelector('#melate-fill-error', { state: 'attached', timeout: 40000 });
   check(JSON.stringify(await table()) === JSON.stringify(['20-21-22-23-24-25', '26-27-28-29-30-31']), 'replace: the table holds only the 2 new series');
 
   // 7. Cancel leaves the table alone
-  await clickModal('Cancel');
+  await clickModal('Cancelar');
   check((await table()).length === 2, 'Cancel leaves the table alone');
 
   // 8. A series that appears while the modal is open updates the notice
   await open();
-  check(/already has 2 series/.test((await notice()) || ''), 'notice shows 2 series');
+  check(/ya tiene 2 series/.test((await notice()) || ''), 'notice shows 2 series');
   await addByHand([[33, 34, 35, 36, 37, 38]]);
-  check(/already has 3 series/.test((await notice()) || ''), 'notice follows a series added while the modal is open');
+  check(/ya tiene 3 series/.test((await notice()) || ''), 'notice follows a series added while the modal is open');
   await shot('08-notice-updated');
 
   fs.writeFileSync(path.join(OUT, 'console.log'), logs.join('\n') + '\n');

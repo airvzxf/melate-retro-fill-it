@@ -76,7 +76,7 @@ To delete all series the script selects the first row (`SELECTED_ROW_CLASS`) and
 ### Script Flow
 
 ```
-Page Load → Wait 1.5s → Show input modal
+Page Load → Wait for the page to render (max 30 s) → Show input modal
                            ↓
                  Parse input (4 formats)
                            ↓
@@ -135,8 +135,8 @@ section for the current `@version`.
 
 `e2e/run.js` loads the script into a fresh Chromium (Playwright, no
 Tampermonkey) on the real `https://miloteria.mx/melate-retro` page, without
-login, and checks the modal, the notice, "Clear & Delete", replacing and
-appending, Cancel and Escape. Without login "Comprar" leads to the login page,
+login, and checks the modal, the notice, "Borrar todo", replacing and
+appending, "Cancelar" and Escape. Without login "Comprar" leads to the login page,
 so nothing is bought. It is not part of CI because it depends on the live site.
 
 ```bash

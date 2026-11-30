@@ -98,23 +98,23 @@ test("the notice appears when the table loads after the modal opens", () => {
     page.rows = ["1-2-3-4-5-6", "7-8-9-10-11-12"];
     page.mutate();
     assert.equal(page.notice().style.display, "block");
-    assert.match(page.notice().children[0].textContent, /already has 2 series/);
+    assert.match(page.notice().children[0].textContent, /ya tiene 2 series/);
     assert.equal(page.checkbox().checked, true);
 });
 
-test('"Fill Series" stops once when the table has series the notice did not show', async () => {
+test('"Llenar series" stops once when the table has series the notice did not show', async () => {
     const page = fakePage();
     const result = showInputModal();
     page.textarea().value = "13 15 16 24 32 33";
 
     // The table fills in without the observer reporting it
     page.rows = ["1-2-3-4-5-6"];
-    page.button("Fill Series").click();
+    page.button("Llenar series").click();
     assert.equal(await state(result), "open");
     assert.equal(page.notice().style.display, "block");
-    assert.match(page.message().textContent, /has 1 series\. Check the option above/);
+    assert.match(page.message().textContent, /tiene 1 serie\. Revisa la opción de arriba/);
 
-    page.button("Fill Series").click();
+    page.button("Llenar series").click();
     assert.deepEqual(await result, { value: "13 15 16 24 32 33", replace: true });
 });
 
@@ -124,16 +124,16 @@ test("an unchecked notice adds to the series of the table", async () => {
     const result = showInputModal();
     page.checkbox().checked = false;
     page.textarea().value = "13 15 16 24 32 33";
-    page.button("Fill Series").click();
+    page.button("Llenar series").click();
     assert.deepEqual(await result, { value: "13 15 16 24 32 33", replace: false });
 });
 
-test('"Clear & Delete" asks to confirm before deleting', () => {
+test('"Borrar todo" asks to confirm before deleting', () => {
     const page = fakePage();
     page.rows = ["1-2-3-4-5-6"];
     showInputModal();
-    page.button("Clear & Delete").click();
-    assert.match(page.message().textContent, /^Confirm: click "Clear & Delete" again/);
+    page.button("Borrar todo").click();
+    assert.match(page.message().textContent, /^Confirma: haz clic otra vez en "Borrar todo" para borrar el texto y eliminar la serie de/);
     assert.deepEqual(page.rows, ["1-2-3-4-5-6"]);
 });
 
@@ -141,7 +141,7 @@ test("closing the modal stops watching the page", async () => {
     const page = fakePage();
     const result = showInputModal();
     assert.equal(page.observers[0].active, true);
-    page.button("Cancel").click();
+    page.button("Cancelar").click();
     assert.equal(await result, null);
     assert.equal(page.observers[0].active, false);
 });

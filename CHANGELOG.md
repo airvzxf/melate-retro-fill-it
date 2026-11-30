@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The release workflow publishes the
 section of each version as its GitHub release notes.
 
+## [1.4.0] - 2026-11-30
+
+### Changed
+
+- The modal, its messages and the script's alerts and console log are in
+  Spanish, like the page: the buttons are "Llenar series", "Borrar todo" and
+  "Cancelar", and the option is "Reemplazarlas con las series pegadas".
+
+### Fixed
+
+- The README and CONTRIBUTING no longer describe the fixed 1.5 s wait before
+  the modal opens.
+
 ## [1.3.1] - 2026-11-30
 
 ### Fixed
@@ -91,6 +104,7 @@ section of each version as its GitHub release notes.
   plain CSV), select the numbers, add each series, validate the combinations
   table and click "Comprar".
 
+[1.4.0]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.2.1...v1.2.2

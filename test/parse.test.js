@@ -42,29 +42,29 @@ test("formats can be mixed and blank lines are ignored", () => {
 });
 
 test("rejects empty input", () => {
-    assert.throws(() => parseInput("  \n  "), /empty/);
+    assert.throws(() => parseInput("  \n  "), /vacío/);
 });
 
 test("rejects more than six series", () => {
     const line = "1 2 3 4 5 6\n";
-    assert.throws(() => parseInput(line.repeat(7)), /Too many series/);
+    assert.throws(() => parseInput(line.repeat(7)), /Demasiadas series/);
 });
 
 test("rejects a series with five numbers", () => {
-    assert.throws(() => parseInput("03 14 18 19 34"), /Expected 6 numbers, got 5/);
+    assert.throws(() => parseInput("03 14 18 19 34"), /se esperaban 6 números y hay 5/);
 });
 
 test("rejects a number out of range", () => {
-    assert.throws(() => parseInput("03 14 18 19 34 40"), /out of range/);
-    assert.throws(() => parseInput("0,14,18,19,34,35"), /out of range/);
+    assert.throws(() => parseInput("03 14 18 19 34 40"), /fuera de rango/);
+    assert.throws(() => parseInput("0,14,18,19,34,35"), /fuera de rango/);
 });
 
 test("rejects repeated numbers within a series", () => {
-    assert.throws(() => parseInput("3 3 18 19 34 35"), /Duplicate numbers/);
+    assert.throws(() => parseInput("3 3 18 19 34 35"), /números repetidos/);
 });
 
 test("rejects unknown formats", () => {
-    assert.throws(() => parseInput("3;15;23;24;28;32"), /Unrecognized format/);
+    assert.throws(() => parseInput("3;15;23;24;28;32"), /formato no reconocido/);
 });
 
 test("seriesKey sorts numbers from arrays and table strings", () => {
@@ -76,8 +76,8 @@ test("seriesKey sorts numbers from arrays and table strings", () => {
 test("checkCapacity allows up to six series in total", () => {
     assert.doesNotThrow(() => checkCapacity(2, 4));
     assert.doesNotThrow(() => checkCapacity(6, 0));
-    assert.throws(() => checkCapacity(3, 4), /already has 4 series; only 2 more/);
-    assert.throws(() => checkCapacity(1, 6), /only 0 more/);
+    assert.throws(() => checkCapacity(3, 4), /ya tiene 4 series; solo caben 2 más/);
+    assert.throws(() => checkCapacity(1, 6), /solo caben 0 más/);
 });
 
 test("findDuplicateSeries finds repeats within the input, in any order", () => {
@@ -86,12 +86,12 @@ test("findDuplicateSeries finds repeats within the input, in any order", () => {
         [7, 8, 9, 10, 11, 12],
         [6, 5, 4, 3, 2, 1],
     ]);
-    assert.deepEqual(messages, ["Series 3 (1-2-3-4-5-6) repeats series 1."]);
+    assert.deepEqual(messages, ["La serie 3 (1-2-3-4-5-6) repite la serie 1."]);
 });
 
 test("findDuplicateSeries finds series already in the table", () => {
     const messages = findDuplicateSeries([[3, 15, 23, 24, 28, 32]], ["32-28-24-23-15-3"]);
-    assert.deepEqual(messages, ['Series 1 (3-15-23-24-28-32) is already in "Mis combinaciones".']);
+    assert.deepEqual(messages, ['La serie 1 (3-15-23-24-28-32) ya está en "Mis combinaciones".']);
 });
 
 test("findDuplicateSeries returns nothing for distinct series", () => {
