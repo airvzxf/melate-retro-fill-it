@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/). The release workflow publishes the
+section of each version as its GitHub release notes.
+
+## [1.2.2] - 2026-11-29
+
+### Fixed
+
+- Series already in "Mis combinaciones" (for example after "Cancelar" on the
+  purchase page) are taken into account: the script stops if the new series
+  would exceed six in total, and validates only the series it added.
+
+### Added
+
+- Repeated series, within the input or already in the table, are reported in
+  the modal. Clicking "Fill Series" again adds them anyway.
+- Automated tests for the input parsing and checks (`node --test test/`).
+- CI workflow that checks the syntax and runs the tests on every pull request.
+- Release workflow: pushing a `v*` tag checks it against `@version`, runs the
+  tests and publishes the release with the script attached.
+- This changelog.
+
+## [1.2.1] - 2026-11-29
+
+### Added
+
+- `@downloadURL` and `@updateURL` point to the script of the latest release,
+  so Tampermonkey updates it on its own.
+
+### Changed
+
+- README and CONTRIBUTING describe the input modal and the space-separated
+  format.
+
+## [1.2.0] - 2026-11-28
+
+### Added
+
+- Space-separated input: any amount of spaces or tabs, leading zeros and
+  misaligned lines, e.g. `  03  14  18  19  34  35`.
+
+## [1.1.1] - 2026-04-01
+
+### Fixed
+
+- All error messages are shown as alerts.
+
+## [1.1.0] - 2026-03-31
+
+### Changed
+
+- The input prompt is replaced by a custom modal with a textarea.
+
+## [1.0.0] - 2026-03-31
+
+### Added
+
+- First version: parse up to six series (CSV with prefix, arrow format and
+  plain CSV), select the numbers, add each series, validate the combinations
+  table and click "Comprar".
+
+[1.2.2]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.2.1...v1.2.2
+[1.2.1]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/airvzxf/melate-retro-fill-it/compare/718c2a4...v1.2.0

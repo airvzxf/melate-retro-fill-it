@@ -91,10 +91,14 @@ The script validates each series:
 | Numbers per series | Exactly 6 |
 | Number range | 1–39 |
 | Duplicates | Not allowed within a single series |
-| Max series | 6 (Melate Retro limit) |
+| Max series | 6 (Melate Retro limit), counting the series already in "Mis combinaciones" |
 | Min series | 1 |
+| Repeated series | Reported in the modal; click **Fill Series** again to add them anyway |
 
 Invalid input will show an inline error in the modal with details about the problem.
+
+If "Mis combinaciones" already has series (for example after **Cancelar** on the purchase
+page), the new series are added after them. The script stops if the total would exceed 6.
 
 ## Keyboard Shortcuts
 

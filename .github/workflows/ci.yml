@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Check syntax
+        run: node --check melate-retro-fill.user.js
+
+      - name: Check the userscript header
+        run: |
+          for key in name namespace version match downloadURL updateURL; do
+            grep -Eq "^// @${key}[[:space:]]+[^[:space:]]" melate-retro-fill.user.js \
+              || { echo "::error::Missing @${key} in the userscript header"; exit 1; }
+          done
+
+      - name: Check the changelog has the current version
+        run: |
+          version=$(sed -nE 's|^// @version[[:space:]]+([^[:space:]]+).*|\1|p' melate-retro-fill.user.js)
+          grep -q "^## \[${version}\]" CHANGELOG.md \
+            || { echo "::error::CHANGELOG.md has no section for ${version}"; exit 1; }
+
+      - name: Run tests
+        run: node --test test/

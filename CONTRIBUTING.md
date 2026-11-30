@@ -101,6 +101,20 @@ Four formats supported:
 
 ## Development
 
+### Automated Tests
+
+The parsing and checks are pure functions tested with Node's built-in test runner
+(no dependencies). In Node the script exports them instead of running `main()`:
+
+```bash
+node --check melate-retro-fill.user.js
+node --test test/
+```
+
+The **CI** workflow (`.github/workflows/ci.yml`) runs these on every pull request and
+push to `main`. It also checks the userscript header and that `CHANGELOG.md` has a
+section for the current `@version`.
+
 ### Testing Locally
 
 1. Install Tampermonkey in Firefox.
@@ -128,6 +142,21 @@ Key constants at the top of the IIFE:
 | `MAX_NUMBER` | `39` | Maximum valid number |
 | `DELAY_BETWEEN_ACTIONS_MS` | `400` | Delay after clearing/before adding (ms) |
 | `DELAY_BETWEEN_SERIES_MS` | `800` | Delay between adding consecutive series (ms) |
+
+### Releasing
+
+1. In the same pull request as the change, bump `@version` in the userscript header
+   and add its section to `CHANGELOG.md` (CI fails without it).
+2. After the merge, tag the merge commit and push the tag:
+   ```bash
+   git switch main && git pull --ff-only
+   git tag v1.2.3
+   git push origin v1.2.3
+   ```
+3. The **Release** workflow (`.github/workflows/release.yml`) checks that the tag
+   matches `@version`, runs the tests and publishes the GitHub release with the
+   `CHANGELOG.md` section as notes and `melate-retro-fill.user.js` attached.
+   Tampermonkey picks it up through `@updateURL`.
 
 ### Potential DOM Changes
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Melate Retro Fill-It
 // @namespace    https://github.com/airvzxf/melate-retro-fill-it
-// @version      1.2.1
+// @version      1.2.2
 // @description  Automate number selection and series submission on Melate Retro lottery page.
 // @author       airvzxf
 // @match        https://miloteria.mx/melate-retro*
@@ -155,6 +155,64 @@
     }
 
     /**
+     * Build a comparable key for a series: its numbers sorted ascending,
+     * joined with "-". Accepts an array of numbers or a "3-15-23" string.
+     * @param {number[]|string} series - The series to normalize.
+     * @returns {string} The key, e.g. "3-15-23-24-28-32".
+     */
+    function seriesKey(series) {
+        const numbers = Array.isArray(series)
+            ? series
+            : String(series).split("-").map((n) => Number(n.trim()));
+        return [...numbers].sort((a, b) => a - b).join("-");
+    }
+
+    /**
+     * Check that the new series fit next to the ones already in the table.
+     * @param {number} newCount - Number of series to add.
+     * @param {number} existingCount - Number of series already in the table.
+     * @throws {Error} If the total would exceed MAX_SERIES.
+     */
+    function checkCapacity(newCount, existingCount) {
+        if (newCount + existingCount > MAX_SERIES) {
+            const free = Math.max(MAX_SERIES - existingCount, 0);
+            throw new Error(
+                `The table already has ${existingCount} series; only ${free} more can be added (maximum ${MAX_SERIES}). Remove series from "Mis combinaciones" or paste fewer.`
+            );
+        }
+    }
+
+    /**
+     * Find repeated series: within the input, and against the table.
+     * @param {number[][]} seriesList - The parsed series to add.
+     * @param {string[]} existingCombinations - Combinations already in the table.
+     * @returns {string[]} One message per repeated series; empty if none.
+     */
+    function findDuplicateSeries(seriesList, existingCombinations = []) {
+        const messages = [];
+        const existingKeys = new Set(existingCombinations.map(seriesKey));
+        const seen = new Map();
+
+        seriesList.forEach((series, i) => {
+            const key = seriesKey(series);
+            if (seen.has(key)) {
+                messages.push(
+                    `Series ${i + 1} (${key}) repeats series ${seen.get(key) + 1}.`
+                );
+            } else {
+                seen.set(key, i);
+            }
+            if (existingKeys.has(key)) {
+                messages.push(
+                    `Series ${i + 1} (${key}) is already in "Mis combinaciones".`
+                );
+            }
+        });
+
+        return messages;
+    }
+
+    /**
      * Find a button element by its visible text content.
      * @param {string} text - The exact text to search for.
      * @returns {HTMLButtonElement|null} The button element or null.
@@ -232,27 +290,28 @@
 
     /**
      * Validate that the added series match the expected series.
+     * Series that were in the table before the script ran are skipped:
+     * the new ones are appended after them.
      * @param {number[][]} expectedSeries - The series that should be in the table.
+     * @param {number} existingCount - Series in the table before adding.
      * @returns {boolean} True if all series are present and correct.
      */
-    function validateCombinations(expectedSeries) {
+    function validateCombinations(expectedSeries, existingCount = 0) {
         const tableCombinations = readCombinationsTable();
+        const expectedTotal = existingCount + expectedSeries.length;
 
-        if (tableCombinations.length !== expectedSeries.length) {
+        if (tableCombinations.length !== expectedTotal) {
             error(
-                `Validation failed: expected ${expectedSeries.length} series, found ${tableCombinations.length} in the table.`
+                `Validation failed: expected ${expectedTotal} series (${existingCount} already there + ${expectedSeries.length} new), found ${tableCombinations.length} in the table.`
             );
             return false;
         }
 
+        const addedCombinations = tableCombinations.slice(existingCount);
         for (let i = 0; i < expectedSeries.length; i++) {
             // The table might sort numbers, so sort both for comparison
-            const expectedSorted = [...expectedSeries[i]].sort((a, b) => a - b).join("-");
-            const tableSorted = tableCombinations[i]
-                .split("-")
-                .map(Number)
-                .sort((a, b) => a - b)
-                .join("-");
+            const expectedSorted = seriesKey(expectedSeries[i]);
+            const tableSorted = seriesKey(addedCombinations[i]);
 
             if (expectedSorted !== tableSorted) {
                 error(
@@ -269,9 +328,13 @@
     /**
      * Main automation: select numbers, add series, validate, and purchase.
      * @param {number[][]} seriesList - Array of series to add.
+     * @param {number} existingCount - Series already in the table.
      */
-    async function fillSeries(seriesList) {
+    async function fillSeries(seriesList, existingCount = 0) {
         log(`Starting to fill ${seriesList.length} series...`);
+        if (existingCount > 0) {
+            log(`The table already has ${existingCount} series; adding after them.`);
+        }
 
         for (let i = 0; i < seriesList.length; i++) {
             const series = seriesList[i];
@@ -308,7 +371,7 @@
         // Validate the combinations in the table
         log("Validating combinations in the table...");
         await sleep(DELAY_BETWEEN_ACTIONS_MS);
-        const isValid = validateCombinations(seriesList);
+        const isValid = validateCombinations(seriesList, existingCount);
 
         if (!isValid) {
             error("Validation failed. Please check the series manually.");
@@ -492,23 +555,41 @@
                 resolve(null);
             });
 
+            // Text whose repeated series the user already confirmed
+            let confirmedDuplicatesFor = null;
+
+            function showError(message) {
+                errorDiv.textContent = message;
+                errorDiv.style.display = "block";
+            }
+
             // Submit action
             submitBtn.addEventListener("click", () => {
                 const value = textarea.value.trim();
                 if (value.length === 0) {
-                    errorDiv.textContent = "Please paste at least one series.";
-                    errorDiv.style.display = "block";
+                    showError("Please paste at least one series.");
                     return;
                 }
 
                 // Validate before closing the modal
                 try {
-                    parseInput(value);
+                    const seriesList = parseInput(value);
+                    const existing = readCombinationsTable();
+                    checkCapacity(seriesList.length, existing.length);
+
+                    const duplicates = findDuplicateSeries(seriesList, existing);
+                    if (duplicates.length > 0 && confirmedDuplicatesFor !== value) {
+                        confirmedDuplicatesFor = value;
+                        showError(
+                            `${duplicates.join(" ")} Click "Fill Series" again to add it anyway, or edit the series.`
+                        );
+                        return;
+                    }
+
                     cleanup();
                     resolve(value);
                 } catch (err) {
-                    errorDiv.textContent = err.message;
-                    errorDiv.style.display = "block";
+                    showError(err.message);
                 }
             });
 
@@ -562,15 +643,28 @@
 
         try {
             const seriesList = parseInput(rawInput);
+            const existingCount = readCombinationsTable().length;
+            checkCapacity(seriesList.length, existingCount);
             log(`Parsed ${seriesList.length} series successfully.`);
             for (let i = 0; i < seriesList.length; i++) {
                 log(`  Series ${i + 1}: [${seriesList[i].join(", ")}]`);
             }
-            await fillSeries(seriesList);
+            await fillSeries(seriesList, existingCount);
         } catch (err) {
-            error(`Parse error: ${err.message}`);
+            error(`Input error: ${err.message}`);
         }
     }
 
-    main();
+    // In Node (tests) export the pure helpers; in the browser run the script.
+    if (typeof module !== "undefined" && module.exports) {
+        module.exports = {
+            parseInput,
+            seriesKey,
+            checkCapacity,
+            findDuplicateSeries,
+            MAX_SERIES,
+        };
+    } else {
+        main();
+    }
 })();
