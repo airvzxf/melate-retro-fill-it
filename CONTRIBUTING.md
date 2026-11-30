@@ -39,7 +39,7 @@ input.closest("label").click();
 | Button | Purpose | Selector Strategy |
 |---|---|---|
 | **Agregar** | Add current 6-number selection as a series | `button` with text "Agregar" |
-| **Eliminar** | Remove one selected series from the table | `button` with text "Eliminar" |
+| **Eliminar** | Remove the selected series from the table | `button` with text "Eliminar" |
 | **Limpiar** | Clear all selected numbers from the grid | `button` with text "Limpiar" |
 | **Comprar** | Navigate to purchase page (`/buy`) | `button` with text "Comprar" |
 
@@ -47,7 +47,22 @@ Buttons are found by iterating `document.querySelectorAll("button")` and matchin
 
 #### Combinations Table ("Mis combinaciones")
 
-Shows added series with columns: Boleta (A–F), Combinación, Costo, Juego.
+Shows added series with columns: Boleta (A–F), Combinación, Costo, Juego. Each series is a
+`<tr class="cursor-pointer …">`; the combination is the second `<td>` (`13-15-16-24-32-33`).
+Clicking a row selects it, and the selected row has the class `melate-color` (the other rows
+alternate `bg-white` / `bg-gray-100`):
+
+```html
+<tr class="mt-2 cursor-pointer melate-color text-white">
+  <td class="mx-1 w-[3.49rem] grid grid-cols-2">…<span class="block">A</span></td>
+  <td class="w-auto text-left">13-15-16-24-32-33</td>
+  <td class="mr-2 text-right w-20">$10.00</td>
+  <td class="text-center">MR</td>
+</tr>
+```
+
+To delete all series the script selects the first row (`SELECTED_ROW_CLASS`) and clicks
+"Eliminar", one row at a time, and stops if a row is not selected or not removed.
 
 **Important**: The page has **4 tables** (number grid, combinations, próximos sorteos, resultados). Always use `.table-container table tr` to scope queries to this table only.
 

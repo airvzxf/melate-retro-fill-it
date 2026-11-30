@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The release workflow publishes the
 section of each version as its GitHub release notes.
 
+## [1.3.0] - 2026-11-29
+
+### Added
+
+- When "Mis combinaciones" already has series, the modal says how many and
+  offers to replace them with the pasted series (checked by default). They are
+  deleted only when "Fill Series" is clicked.
+- "Clear & Delete" button: empties the text box and deletes every series of
+  "Mis combinaciones", after a second click to confirm.
+- Tests for reading and deleting the table rows against a fake page.
+
 ## [1.2.2] - 2026-11-29
 
 ### Fixed
@@ -62,6 +73,7 @@ section of each version as its GitHub release notes.
   plain CSV), select the numbers, add each series, validate the combinations
   table and click "Comprar".
 
+[1.3.0]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/airvzxf/melate-retro-fill-it/compare/718c2a4...v1.2.0

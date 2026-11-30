@@ -14,6 +14,9 @@ Automate number selection and series submission on the [Melate Retro](https://mi
 - **Automatic validation** — verifies the added series match the input before proceeding.
 - **Auto-clicks "Comprar"** after adding and validating all series.
 - **Error feedback** — validation errors shown inline in the modal and in `console.log()`.
+- **Replace or clear existing series** — when "Mis combinaciones" already has series, the
+  modal offers to replace them with the pasted ones; **Clear & Delete** empties the text and
+  deletes them from the page.
 
 ## Prerequisites
 
@@ -98,7 +101,16 @@ The script validates each series:
 Invalid input will show an inline error in the modal with details about the problem.
 
 If "Mis combinaciones" already has series (for example after **Cancelar** on the purchase
-page), the new series are added after them. The script stops if the total would exceed 6.
+page), the modal says how many and shows **Replace them with the pasted series** (checked):
+
+- **Checked**: on **Fill Series** the script deletes the series in the table, then adds the
+  pasted ones.
+- **Unchecked**: the pasted series are added after the existing ones. The script stops if
+  the total would exceed 6.
+
+**Clear & Delete** empties the text box and deletes every series of "Mis combinaciones".
+It asks for a second click before deleting. To edit or delete a single series by hand,
+close the modal with **Cancel** or `Escape`: nothing is touched.
 
 ## Keyboard Shortcuts
 
