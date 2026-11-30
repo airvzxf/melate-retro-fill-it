@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Melate Retro Fill-It
 // @namespace    https://github.com/airvzxf/melate-retro-fill-it
-// @version      1.3.1
+// @version      1.4.0
 // @description  Automate number selection and series submission on Melate Retro lottery page.
 // @author       airvzxf
 // @match        https://miloteria.mx/melate-retro*
@@ -50,6 +50,15 @@
     }
 
     /**
+     * Count of series in Spanish: "1 serie", "3 series".
+     * @param {number} n - Number of series.
+     * @returns {string}
+     */
+    function seriesCount(n) {
+        return `${n} ${n === 1 ? "serie" : "series"}`;
+    }
+
+    /**
      * Wait for a specified duration.
      * @param {number} ms - Milliseconds to wait.
      * @returns {Promise<void>}
@@ -76,12 +85,12 @@
             .filter((line) => line.length > 0);
 
         if (lines.length === 0) {
-            throw new Error("Input is empty. Please provide at least one series.");
+            throw new Error("El texto está vacío. Pega al menos una serie.");
         }
 
         if (lines.length > MAX_SERIES) {
             throw new Error(
-                `Too many series: got ${lines.length}, maximum allowed is ${MAX_SERIES}.`
+                `Demasiadas series: hay ${lines.length} y el máximo es ${MAX_SERIES}.`
             );
         }
 
@@ -115,7 +124,7 @@
                     numbers = parts;
                 } else {
                     throw new Error(
-                        `Line ${i + 1}: Expected ${NUMBERS_PER_SERIES} or 8 comma-separated values, got ${parts.length}. Line: "${line}"`
+                        `Línea ${i + 1}: se esperaban ${NUMBERS_PER_SERIES} u 8 valores separados por comas y hay ${parts.length}. Línea: "${line}"`
                     );
                 }
             } else if (/^\d+(\s+\d+)*$/.test(line)) {
@@ -123,26 +132,26 @@
                 numbers = line.split(/\s+/).map(Number);
             } else {
                 throw new Error(
-                    `Line ${i + 1}: Unrecognized format. Line: "${line}"`
+                    `Línea ${i + 1}: formato no reconocido. Línea: "${line}"`
                 );
             }
 
             // Validate the parsed numbers
             if (numbers.length !== NUMBERS_PER_SERIES) {
                 throw new Error(
-                    `Line ${i + 1}: Expected ${NUMBERS_PER_SERIES} numbers, got ${numbers.length}. Line: "${line}"`
+                    `Línea ${i + 1}: se esperaban ${NUMBERS_PER_SERIES} números y hay ${numbers.length}. Línea: "${line}"`
                 );
             }
 
             for (const num of numbers) {
                 if (isNaN(num) || !Number.isInteger(num)) {
                     throw new Error(
-                        `Line ${i + 1}: Invalid number found. Line: "${line}"`
+                        `Línea ${i + 1}: hay un número no válido. Línea: "${line}"`
                     );
                 }
                 if (num < MIN_NUMBER || num > MAX_NUMBER) {
                     throw new Error(
-                        `Line ${i + 1}: Number ${num} is out of range (${MIN_NUMBER}-${MAX_NUMBER}). Line: "${line}"`
+                        `Línea ${i + 1}: el número ${num} está fuera de rango (${MIN_NUMBER}-${MAX_NUMBER}). Línea: "${line}"`
                     );
                 }
             }
@@ -151,7 +160,7 @@
             const uniqueNumbers = new Set(numbers);
             if (uniqueNumbers.size !== numbers.length) {
                 throw new Error(
-                    `Line ${i + 1}: Duplicate numbers found. Line: "${line}"`
+                    `Línea ${i + 1}: hay números repetidos. Línea: "${line}"`
                 );
             }
 
@@ -184,7 +193,7 @@
         if (newCount + existingCount > MAX_SERIES) {
             const free = Math.max(MAX_SERIES - existingCount, 0);
             throw new Error(
-                `The table already has ${existingCount} series; only ${free} more can be added (maximum ${MAX_SERIES}). Remove series from "Mis combinaciones" or paste fewer.`
+                `La tabla ya tiene ${seriesCount(existingCount)}; solo caben ${free} más (máximo ${MAX_SERIES}). Elimina series de "Mis combinaciones" o pega menos.`
             );
         }
     }
@@ -204,14 +213,14 @@
             const key = seriesKey(series);
             if (seen.has(key)) {
                 messages.push(
-                    `Series ${i + 1} (${key}) repeats series ${seen.get(key) + 1}.`
+                    `La serie ${i + 1} (${key}) repite la serie ${seen.get(key) + 1}.`
                 );
             } else {
                 seen.set(key, i);
             }
             if (existingKeys.has(key)) {
                 messages.push(
-                    `Series ${i + 1} (${key}) is already in "Mis combinaciones".`
+                    `La serie ${i + 1} (${key}) ya está en "Mis combinaciones".`
                 );
             }
         });
@@ -280,12 +289,12 @@
             `td.number-container input[value="${num}"]`
         );
         if (!input) {
-            error(`Number ${num} not found in the grid.`);
+            error(`No se encontró el número ${num} en la cuadrícula.`);
             return false;
         }
         const label = input.closest("label");
         if (!label) {
-            error(`Could not find parent label for number ${num}.`);
+            error(`No se encontró la etiqueta del número ${num}.`);
             return false;
         }
         label.click();
@@ -299,7 +308,7 @@
     function clearSelectedNumbers() {
         const limpiarBtn = findButtonByText("Limpiar");
         if (!limpiarBtn) {
-            error('"Limpiar" button not found.');
+            error('No se encontró el botón "Limpiar".');
             return false;
         }
         limpiarBtn.click();
@@ -345,7 +354,7 @@
         for (let attempt = 0; attempt <= initialCount; attempt++) {
             const rows = getCombinationRows();
             if (rows.length === 0) {
-                log(`Deleted ${initialCount} series from the table.`);
+                log(`Se eliminaron de la tabla: ${seriesCount(initialCount)}.`);
                 return true;
             }
 
@@ -356,28 +365,28 @@
                 await sleep(DELAY_BETWEEN_ACTIONS_MS);
             }
             if (!row.classList.contains(SELECTED_ROW_CLASS)) {
-                error(`Could not select series ${combination} in the table. Delete the series by hand.`);
+                error(`No se pudo seleccionar la serie ${combination} en la tabla. Elimina las series a mano.`);
                 return false;
             }
 
             const eliminarBtn = findButtonByText("Eliminar");
             if (!eliminarBtn) {
-                error('"Eliminar" button not found. Delete the series by hand.');
+                error('No se encontró el botón "Eliminar". Elimina las series a mano.');
                 return false;
             }
             eliminarBtn.click();
             await sleep(DELAY_BETWEEN_SERIES_MS);
 
             if (getCombinationRows().length >= rows.length) {
-                error(`"Eliminar" did not remove series ${combination}. Delete the series by hand.`);
+                error(`"Eliminar" no quitó la serie ${combination}. Elimina las series a mano.`);
                 return false;
             }
-            log(`Deleted series ${combination}.`);
+            log(`Se eliminó la serie ${combination}.`);
         }
 
         const left = getCombinationRows().length;
         if (left > 0) {
-            error(`${left} series are still in the table. Delete them by hand.`);
+            error(`Siguen en la tabla: ${seriesCount(left)}. Elimínalas a mano.`);
             return false;
         }
         return true;
@@ -397,7 +406,7 @@
 
         if (tableCombinations.length !== expectedTotal) {
             error(
-                `Validation failed: expected ${expectedTotal} series (${existingCount} already there + ${expectedSeries.length} new), found ${tableCombinations.length} in the table.`
+                `Falló la validación: se esperaban ${seriesCount(expectedTotal)} (${existingCount} que ya estaban + ${expectedSeries.length} nuevas) y la tabla tiene ${tableCombinations.length}.`
             );
             return false;
         }
@@ -410,13 +419,13 @@
 
             if (expectedSorted !== tableSorted) {
                 error(
-                    `Validation failed at series ${i + 1}: expected "${expectedSorted}", found "${tableSorted}".`
+                    `Falló la validación en la serie ${i + 1}: se esperaba "${expectedSorted}" y la tabla tiene "${tableSorted}".`
                 );
                 return false;
             }
         }
 
-        log("All series validated successfully.");
+        log("Todas las series se validaron correctamente.");
         return true;
     }
 
@@ -426,14 +435,14 @@
      * @param {number} existingCount - Series already in the table.
      */
     async function fillSeries(seriesList, existingCount = 0) {
-        log(`Starting to fill ${seriesList.length} series...`);
+        log(`Llenando ${seriesCount(seriesList.length)}...`);
         if (existingCount > 0) {
-            log(`The table already has ${existingCount} series; adding after them.`);
+            log(`La tabla ya tiene ${seriesCount(existingCount)}; las nuevas se agregan al final.`);
         }
 
         for (let i = 0; i < seriesList.length; i++) {
             const series = seriesList[i];
-            log(`Series ${i + 1}/${seriesList.length}: [${series.join(", ")}]`);
+            log(`Serie ${i + 1}/${seriesList.length}: [${series.join(", ")}]`);
 
             // Clear any currently selected numbers
             clearSelectedNumbers();
@@ -443,7 +452,7 @@
             for (const num of series) {
                 const clicked = clickNumber(num);
                 if (!clicked) {
-                    error(`Failed to select number ${num}. Aborting.`);
+                    error(`No se pudo seleccionar el número ${num}. Se detiene.`);
                     return;
                 }
                 await sleep(100);
@@ -454,34 +463,34 @@
             // Click "Agregar" to add the series
             const agregarBtn = findButtonByText("Agregar");
             if (!agregarBtn) {
-                error('"Agregar" button not found. Aborting.');
+                error('No se encontró el botón "Agregar". Se detiene.');
                 return;
             }
             agregarBtn.click();
-            log(`Series ${i + 1} added.`);
+            log(`Serie ${i + 1} agregada.`);
 
             await sleep(DELAY_BETWEEN_SERIES_MS);
         }
 
         // Validate the combinations in the table
-        log("Validating combinations in the table...");
+        log("Validando las combinaciones de la tabla...");
         await sleep(DELAY_BETWEEN_ACTIONS_MS);
         const isValid = validateCombinations(seriesList, existingCount);
 
         if (!isValid) {
-            error("Validation failed. Please check the series manually.");
+            error("Falló la validación. Revisa las series a mano.");
             return;
         }
 
         // Click "Comprar" to proceed to purchase
-        log("Clicking 'Comprar' to proceed to purchase...");
+        log("Clic en 'Comprar' para ir a la compra...");
         const comprarBtn = findButtonByText("Comprar");
         if (!comprarBtn) {
-            error('"Comprar" button not found.');
+            error('No se encontró el botón "Comprar".');
             return;
         }
         comprarBtn.click();
-        log("Navigating to purchase page. Review and click 'Pagar' to confirm, or 'Cancelar' to go back.");
+        log("Abriendo la página de compra. Revisa y haz clic en 'Pagar' para confirmar, o en 'Cancelar' para regresar.");
     }
 
     /**
@@ -540,19 +549,19 @@
                 line-height: 1.5;
             `;
             instructions.innerHTML = `
-                <p style="margin: 0 0 8px 0;">Paste your series below (one per line, max 6). Supported formats:</p>
+                <p style="margin: 0 0 8px 0;">Pega tus series abajo (una por línea, máximo 6). Formatos aceptados:</p>
                 <ul style="margin: 0; padding-left: 20px; list-style: disc;">
-                    <li><code>30,1621,3,15,23,24,28,32</code> — CSV with prefix</li>
-                    <li><code>&gt;&gt; 3 - 15 - 23 - 24 - 28 - 32 &lt;&lt;</code> — Arrow format</li>
-                    <li><code>3,15,23,24,28,32</code> — Plain CSV</li>
-                    <li><code>03  15  23  24  28  32</code> — Space-separated</li>
+                    <li><code>30,1621,3,15,23,24,28,32</code> — CSV con prefijo</li>
+                    <li><code>&gt;&gt; 3 - 15 - 23 - 24 - 28 - 32 &lt;&lt;</code> — Formato con flechas</li>
+                    <li><code>3,15,23,24,28,32</code> — CSV simple</li>
+                    <li><code>03  15  23  24  28  32</code> — Separados por espacios</li>
                 </ul>
             `;
 
             // Textarea
             const textarea = document.createElement("textarea");
             textarea.id = "melate-fill-input";
-            textarea.placeholder = "Paste your series here...";
+            textarea.placeholder = "Pega tus series aquí...";
             textarea.style.cssText = `
                 width: 100%;
                 height: 180px;
@@ -595,7 +604,7 @@
             replaceCheckbox.checked = true;
             replaceLabel.append(
                 replaceCheckbox,
-                "Replace them with the pasted series (they are deleted when you click \"Fill Series\")"
+                "Reemplazarlas con las series pegadas (se eliminan al hacer clic en \"Llenar series\")"
             );
             notice.append(noticeText, replaceLabel);
 
@@ -609,7 +618,7 @@
                 }
                 noticeCount = count;
                 notice.style.display = count > 0 ? "block" : "none";
-                noticeText.textContent = `"Mis combinaciones" already has ${count} series.`;
+                noticeText.textContent = `"Mis combinaciones" ya tiene ${seriesCount(count)}.`;
             }
 
             // The page may render the table after the modal opens, and the
@@ -627,7 +636,7 @@
             // Clear & Delete button: empties the textarea and deletes the
             // series of "Mis combinaciones" (asks for a second click first)
             const clearBtn = document.createElement("button");
-            clearBtn.textContent = "Clear & Delete";
+            clearBtn.textContent = "Borrar todo";
             clearBtn.style.cssText = `
                 padding: 10px 16px;
                 margin-right: auto;
@@ -642,7 +651,7 @@
 
             // Cancel button
             const cancelBtn = document.createElement("button");
-            cancelBtn.textContent = "Cancel";
+            cancelBtn.textContent = "Cancelar";
             cancelBtn.style.cssText = `
                 padding: 10px 24px;
                 border: 2px solid #ccc;
@@ -665,7 +674,7 @@
 
             // Submit button
             const submitBtn = document.createElement("button");
-            submitBtn.textContent = "Fill Series";
+            submitBtn.textContent = "Llenar series";
             submitBtn.style.cssText = `
                 padding: 10px 24px;
                 border: none;
@@ -737,14 +746,14 @@
                 if (count === 0) {
                     textarea.value = "";
                     confirmDeleteCount = null;
-                    showMessage("Text cleared. \"Mis combinaciones\" is already empty.", false);
+                    showMessage("Texto borrado. \"Mis combinaciones\" ya está vacía.", false);
                     textarea.focus();
                     return;
                 }
                 if (confirmDeleteCount !== count) {
                     confirmDeleteCount = count;
                     showWarning(
-                        `Confirm: click "Clear & Delete" again to clear the text and delete the ${count} series of "Mis combinaciones".`
+                        `Confirma: haz clic otra vez en "Borrar todo" para borrar el texto y eliminar ${count === 1 ? "la serie" : `las ${count} series`} de "Mis combinaciones".`
                     );
                     return;
                 }
@@ -752,7 +761,7 @@
                 confirmDeleteCount = null;
                 const buttons = [clearBtn, cancelBtn, submitBtn];
                 buttons.forEach((btn) => (btn.disabled = true));
-                showMessage(`Deleting ${count} series...`, false);
+                showMessage(`Eliminando ${seriesCount(count)}...`, false);
                 const deleted = await deleteAllCombinations();
                 buttons.forEach((btn) => (btn.disabled = false));
                 updateNotice();
@@ -761,9 +770,9 @@
                     // Selecting rows loads their numbers in the grid
                     clearSelectedNumbers();
                     textarea.value = "";
-                    showMessage(`Text cleared and ${count} series deleted.`, false);
+                    showMessage(`Texto borrado y ${count === 1 ? "1 serie eliminada" : `${count} series eliminadas`}.`, false);
                 } else {
-                    showError("Some series could not be deleted. Check \"Mis combinaciones\" and delete them by hand.");
+                    showError("No se pudieron eliminar algunas series. Revisa \"Mis combinaciones\" y elimínalas a mano.");
                 }
                 textarea.focus();
             });
@@ -772,7 +781,7 @@
             submitBtn.addEventListener("click", () => {
                 const value = textarea.value.trim();
                 if (value.length === 0) {
-                    showError("Please paste at least one series.");
+                    showError("Pega al menos una serie.");
                     return;
                 }
 
@@ -785,7 +794,7 @@
                     if (tableSeries.length !== noticeCount) {
                         updateNotice();
                         showWarning(
-                            `"Mis combinaciones" has ${tableSeries.length} series. Check the option above and click "Fill Series" again.`
+                            `"Mis combinaciones" tiene ${seriesCount(tableSeries.length)}. Revisa la opción de arriba y haz clic otra vez en "Llenar series".`
                         );
                         return;
                     }
@@ -797,7 +806,7 @@
                     if (duplicates.length > 0 && confirmedDuplicatesFor !== value) {
                         confirmedDuplicatesFor = value;
                         showError(
-                            `${duplicates.join(" ")} Click "Fill Series" again to add it anyway, or edit the series.`
+                            `${duplicates.join(" ")} Haz clic otra vez en "Llenar series" para agregarla de todos modos, o edita las series.`
                         );
                         return;
                     }
@@ -844,45 +853,45 @@
     async function main() {
         // Only run on the Melate Retro selection page, not on `/buy`
         if (window.location.pathname.includes("/buy")) {
-            log("On purchase page. Waiting for user action (Pagar or Cancelar).");
+            log("En la página de compra. Esperando a que elijas 'Pagar' o 'Cancelar'.");
             return;
         }
 
-        log("Script loaded. Ready to automate Melate Retro number selection.");
+        log("Script cargado. Listo para llenar las series de Melate Retro.");
 
         // Wait for the page to render the grid, the table and the buttons
         if (!(await waitForPage())) {
             error(
-                `The page did not finish loading in ${PAGE_READY_TIMEOUT_MS / 1000} s (number grid, "Mis combinaciones" or the ${PAGE_BUTTONS.join("/")} buttons are missing). Reload the page.`
+                `La página no terminó de cargar en ${PAGE_READY_TIMEOUT_MS / 1000} s (faltan la cuadrícula de números, "Mis combinaciones" o los botones ${PAGE_BUTTONS.join("/")}). Recarga la página.`
             );
             return;
         }
-        log("Page ready.");
+        log("Página lista.");
 
         const input = await showInputModal();
 
         if (!input) {
-            log("No input provided. Script cancelled.");
+            log("No se pegó ninguna serie. Script cancelado.");
             return;
         }
 
         try {
             const seriesList = parseInput(input.value);
             if (input.replace) {
-                log("Replacing the series already in the table...");
+                log("Reemplazando las series que ya estaban en la tabla...");
                 if (!(await deleteAllCombinations())) {
                     return;
                 }
             }
             const existingCount = readCombinationsTable().length;
             checkCapacity(seriesList.length, existingCount);
-            log(`Parsed ${seriesList.length} series successfully.`);
+            log(`Series leídas: ${seriesList.length}.`);
             for (let i = 0; i < seriesList.length; i++) {
-                log(`  Series ${i + 1}: [${seriesList[i].join(", ")}]`);
+                log(`  Serie ${i + 1}: [${seriesList[i].join(", ")}]`);
             }
             await fillSeries(seriesList, existingCount);
         } catch (err) {
-            error(`Input error: ${err.message}`);
+            error(`Error en el texto: ${err.message}`);
         }
     }
 

@@ -15,7 +15,7 @@ Automate number selection and series submission on the [Melate Retro](https://mi
 - **Auto-clicks "Comprar"** after adding and validating all series.
 - **Error feedback** — validation errors shown inline in the modal and in `console.log()`.
 - **Replace or clear existing series** — when "Mis combinaciones" already has series, the
-  modal offers to replace them with the pasted ones; **Clear & Delete** empties the text and
+  modal offers to replace them with the pasted ones; **Borrar todo** empties the text and
   deletes them from the page.
 
 ## Prerequisites
@@ -46,7 +46,8 @@ The script is now active and will trigger automatically when you visit the Melat
 
 1. **Log in** to your [MiLoteria](https://miloteria.mx/) account manually.
 2. Navigate to the **Melate Retro** page: [https://miloteria.mx/melate-retro](https://miloteria.mx/melate-retro).
-3. A **modal dialog with a textarea** will appear automatically after the page loads (~1.5 seconds).
+3. A **modal dialog with a textarea** will appear automatically once the page has rendered the number grid, "Mis combinaciones"
+   and its buttons. The modal and its messages are in Spanish, like the page.
 4. **Paste your series** into the modal. You can mix formats, one series per line:
 
    ```text
@@ -78,7 +79,7 @@ The script is now active and will trigger automatically when you visit the Melat
    03  14  18  19  34  35
    ```
 
-5. Click **Fill Series** (or press `Ctrl+Enter`). The script will:
+5. Click **Llenar series** (or press `Ctrl+Enter`). The script will:
    - Select the 6 numbers for each series.
    - Click "Agregar" to add each series.
    - Validate all series in the "Mis combinaciones" table.
@@ -96,21 +97,21 @@ The script validates each series:
 | Duplicates | Not allowed within a single series |
 | Max series | 6 (Melate Retro limit), counting the series already in "Mis combinaciones" |
 | Min series | 1 |
-| Repeated series | Reported in the modal; click **Fill Series** again to add them anyway |
+| Repeated series | Reported in the modal; click **Llenar series** again to add them anyway |
 
 Invalid input will show an inline error in the modal with details about the problem.
 
 If "Mis combinaciones" already has series (for example after **Cancelar** on the purchase
-page), the modal says how many and shows **Replace them with the pasted series** (checked):
+page), the modal says how many and shows **Reemplazarlas con las series pegadas** (checked):
 
-- **Checked**: on **Fill Series** the script deletes the series in the table, then adds the
+- **Checked**: on **Llenar series** the script deletes the series in the table, then adds the
   pasted ones.
 - **Unchecked**: the pasted series are added after the existing ones. The script stops if
   the total would exceed 6.
 
-**Clear & Delete** empties the text box and deletes every series of "Mis combinaciones".
+**Borrar todo** empties the text box and deletes every series of "Mis combinaciones".
 It asks for a second click before deleting. To edit or delete a single series by hand,
-close the modal with **Cancel** or `Escape`: nothing is touched.
+close the modal with **Cancelar** or `Escape`: nothing is touched.
 
 ## Keyboard Shortcuts
 
@@ -125,7 +126,8 @@ close the modal with **Cancel** or `Escape`: nothing is touched.
 
 - Ensure Tampermonkey is enabled (click the icon → check the toggle).
 - Ensure the script is enabled in Tampermonkey's dashboard.
-- Refresh the page and wait ~2 seconds for the modal.
+- Refresh the page. If the page does not finish rendering in 30 seconds, the script says so
+  and stops.
 
 ### Numbers are not being selected
 
