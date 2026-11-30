@@ -5,6 +5,24 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The release workflow publishes the
 section of each version as its GitHub release notes.
 
+## [1.3.1] - 2026-11-30
+
+### Fixed
+
+- The modal opens once the page has rendered the number grid, "Mis
+  combinaciones" and its buttons, instead of after a fixed 1.5 s wait. If they
+  are not there after 30 s, the script says so and stops.
+- The notice of the series already in "Mis combinaciones" follows the table
+  when the page renders it after the modal opens, and "Fill Series" never
+  replaces or adds to series the notice did not show.
+- After "Clear & Delete", the number grid is cleared too.
+
+### Added
+
+- Tests for the modal and the page readiness check against a fake page.
+- `e2e/`: an optional check of the script against the real miloteria.mx page
+  in a browser without login (screenshots and console log in `e2e/out/`).
+
 ## [1.3.0] - 2026-11-29
 
 ### Added
@@ -73,6 +91,7 @@ section of each version as its GitHub release notes.
   plain CSV), select the numbers, add each series, validate the combinations
   table and click "Comprar".
 
+[1.3.1]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/airvzxf/melate-retro-fill-it/compare/v1.2.0...v1.2.1

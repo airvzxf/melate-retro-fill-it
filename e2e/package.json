@@ -1,0 +1,11 @@
+{
+  "name": "melate-retro-fill-it-e2e",
+  "private": true,
+  "description": "End-to-end check of the userscript against the real miloteria.mx page",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

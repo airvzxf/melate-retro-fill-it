@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Melate Retro Fill-It
 // @namespace    https://github.com/airvzxf/melate-retro-fill-it
-// @version      1.3.0
+// @version      1.3.1
 // @description  Automate number selection and series submission on Melate Retro lottery page.
 // @author       airvzxf
 // @match        https://miloteria.mx/melate-retro*
@@ -24,6 +24,11 @@
     const MAX_NUMBER = 39;
     const DELAY_BETWEEN_ACTIONS_MS = 400;
     const DELAY_BETWEEN_SERIES_MS = 800;
+    // How long to wait for the page to render the grid, buttons and table
+    const PAGE_READY_TIMEOUT_MS = 30000;
+    const PAGE_READY_POLL_MS = 200;
+    // Buttons of the page the script clicks
+    const PAGE_BUTTONS = ["Limpiar", "Agregar", "Eliminar", "Comprar"];
     // Class the page puts on the selected row of "Mis combinaciones"
     const SELECTED_ROW_CLASS = "melate-color";
 
@@ -226,6 +231,41 @@
                 (btn) => btn.textContent.trim() === text
             ) || null
         );
+    }
+
+    /**
+     * Check that the page has rendered everything the script uses: the
+     * number grid, the "Mis combinaciones" table and the page buttons.
+     * @returns {boolean} True if the page is ready.
+     */
+    function isPageReady() {
+        // The cell class changes with its state ("number-container",
+        // "-selected" or "-block" once six numbers are picked)
+        for (let num = MIN_NUMBER; num <= MAX_NUMBER; num++) {
+            if (!document.querySelector(`td[class*="number-container"] input[value="${num}"]`)) {
+                return false;
+            }
+        }
+        return (
+            document.querySelector(".table-container table") !== null &&
+            PAGE_BUTTONS.every((text) => findButtonByText(text) !== null)
+        );
+    }
+
+    /**
+     * Wait until the page is ready (see isPageReady).
+     * @param {number} [timeoutMs] - Maximum time to wait.
+     * @returns {Promise<boolean>} True if the page became ready in time.
+     */
+    async function waitForPage(timeoutMs = PAGE_READY_TIMEOUT_MS) {
+        const deadline = Date.now() + timeoutMs;
+        while (!isPageReady()) {
+            if (Date.now() >= deadline) {
+                return false;
+            }
+            await sleep(PAGE_READY_POLL_MS);
+        }
+        return true;
     }
 
     /**
@@ -718,6 +758,8 @@
                 updateNotice();
 
                 if (deleted) {
+                    // Selecting rows loads their numbers in the grid
+                    clearSelectedNumbers();
                     textarea.value = "";
                     showMessage(`Text cleared and ${count} series deleted.`, false);
                 } else {
@@ -808,8 +850,14 @@
 
         log("Script loaded. Ready to automate Melate Retro number selection.");
 
-        // Wait a moment for the page to fully render
-        await sleep(1500);
+        // Wait for the page to render the grid, the table and the buttons
+        if (!(await waitForPage())) {
+            error(
+                `The page did not finish loading in ${PAGE_READY_TIMEOUT_MS / 1000} s (number grid, "Mis combinaciones" or the ${PAGE_BUTTONS.join("/")} buttons are missing). Reload the page.`
+            );
+            return;
+        }
+        log("Page ready.");
 
         const input = await showInputModal();
 
@@ -847,6 +895,9 @@
             findDuplicateSeries,
             readCombinationsTable,
             deleteAllCombinations,
+            isPageReady,
+            waitForPage,
+            showInputModal,
             MAX_SERIES,
         };
     } else {

@@ -119,7 +119,8 @@ Four formats supported:
 ### Automated Tests
 
 The parsing and checks are pure functions tested with Node's built-in test runner
-(no dependencies). In Node the script exports them instead of running `main()`:
+(no dependencies). The modal and the page readiness check are tested against a small
+fake DOM. In Node the script exports them instead of running `main()`:
 
 ```bash
 node --check melate-retro-fill.user.js
@@ -129,6 +130,22 @@ node --test test/
 The **CI** workflow (`.github/workflows/ci.yml`) runs these on every pull request and
 push to `main`. It also checks the userscript header and that `CHANGELOG.md` has a
 section for the current `@version`.
+
+### End-to-End Check
+
+`e2e/run.js` loads the script into a fresh Chromium (Playwright, no
+Tampermonkey) on the real `https://miloteria.mx/melate-retro` page, without
+login, and checks the modal, the notice, "Clear & Delete", replacing and
+appending, Cancel and Escape. Without login "Comprar" leads to the login page,
+so nothing is bought. It is not part of CI because it depends on the live site.
+
+```bash
+cd e2e
+npm install
+npm test                                   # CHROMIUM_PATH=/path/to/chromium to pick the browser
+```
+
+Screenshots of each step and the browser console log are saved in `e2e/out/`.
 
 ### Testing Locally
 
