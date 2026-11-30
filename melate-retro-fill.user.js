@@ -559,11 +559,22 @@
             );
             notice.append(noticeText, replaceLabel);
 
+            // Series count the notice shows (0 while it is hidden)
+            let noticeCount = 0;
+
             function updateNotice() {
                 const count = readCombinationsTable().length;
+                if (count === noticeCount) {
+                    return;
+                }
+                noticeCount = count;
                 notice.style.display = count > 0 ? "block" : "none";
                 noticeText.textContent = `"Mis combinaciones" already has ${count} series.`;
             }
+
+            // The page may render the table after the modal opens, and the
+            // table changes when series are deleted: keep the notice current
+            const tableObserver = new MutationObserver(updateNotice);
 
             // Button container
             const btnContainer = document.createElement("div");
@@ -646,6 +657,7 @@
 
             // Cleanup helper
             function cleanup() {
+                tableObserver.disconnect();
                 overlay.remove();
             }
 
@@ -670,6 +682,14 @@
                 showMessage(message, true);
             }
 
+            function showWarning(message) {
+                errorDiv.textContent = message;
+                errorDiv.style.background = "#fff8e6";
+                errorDiv.style.border = "1px solid #e6c36a";
+                errorDiv.style.color = "#6b4e00";
+                errorDiv.style.display = "block";
+            }
+
             // Clear & Delete action
             let confirmDeleteCount = null;
             clearBtn.addEventListener("click", async () => {
@@ -683,8 +703,8 @@
                 }
                 if (confirmDeleteCount !== count) {
                     confirmDeleteCount = count;
-                    showError(
-                        `Click "Clear & Delete" again to clear the text and delete the ${count} series of "Mis combinaciones".`
+                    showWarning(
+                        `Confirm: click "Clear & Delete" again to clear the text and delete the ${count} series of "Mis combinaciones".`
                     );
                     return;
                 }
@@ -718,6 +738,15 @@
                 try {
                     const seriesList = parseInput(value);
                     const tableSeries = readCombinationsTable();
+                    // Never replace or add to series the user has not seen
+                    // in the notice: show them and wait for another click
+                    if (tableSeries.length !== noticeCount) {
+                        updateNotice();
+                        showWarning(
+                            `"Mis combinaciones" has ${tableSeries.length} series. Check the option above and click "Fill Series" again.`
+                        );
+                        return;
+                    }
                     const replace = tableSeries.length > 0 && replaceCheckbox.checked;
                     const existing = replace ? [] : tableSeries;
                     checkCapacity(seriesList.length, existing.length);
@@ -757,6 +786,8 @@
             btnContainer.append(clearBtn, cancelBtn, submitBtn);
             modal.append(title, instructions, notice, textarea, errorDiv, btnContainer);
             updateNotice();
+            // Watch the whole body: the table container may not exist yet
+            tableObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
             overlay.append(modal);
             document.body.append(overlay);
 
